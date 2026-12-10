@@ -1,6 +1,9 @@
 const JELLYFIN_URL = process.env.JELLYFIN_URL!;
 const JELLYFIN_API_KEY = process.env.JELLYFIN_API_KEY!;
 const JELLYFIN_USERNAME = process.env.JELLYFIN_USERNAME!;
+const JELLYFIN_HEADERS = {
+  Authorization: `MediaBrowser Token="${JELLYFIN_API_KEY}"`,
+};
 
 interface JellyfinSession {
   NowPlayingItem?: {
@@ -16,7 +19,9 @@ let cachedUserId: string | null = null;
 
 async function getUserId(): Promise<string> {
   if (cachedUserId) return cachedUserId;
-  const res = await fetch(`${JELLYFIN_URL}/Users?api_key=${JELLYFIN_API_KEY}`);
+  const res = await fetch(`${JELLYFIN_URL}/Users`, {
+    headers: JELLYFIN_HEADERS,
+  });
   const users = await res.json();
   const user = users.find(
     (u: { Name: string; Id: string }) =>
@@ -27,24 +32,25 @@ async function getUserId(): Promise<string> {
 }
 
 async function getSessions(userId: string): Promise<JellyfinSession[]> {
-  const res = await fetch(
-    `${JELLYFIN_URL}/Sessions?api_key=${JELLYFIN_API_KEY}`
-  );
+  const res = await fetch(`${JELLYFIN_URL}/Sessions`, {
+    headers: JELLYFIN_HEADERS,
+  });
   const sessions = await res.json();
   return sessions.filter((s: { UserId: string }) => s.UserId === userId);
 }
 
 async function getRecentItems(userId: string, type: string) {
   const res = await fetch(
-    `${JELLYFIN_URL}/Users/${userId}/Items?IncludeItemTypes=${type}&Limit=1&SortBy=DatePlayed&SortOrder=Descending&Recursive=true&Fields=People&api_key=${JELLYFIN_API_KEY}`
+    `${JELLYFIN_URL}/Users/${userId}/Items?IncludeItemTypes=${type}&Limit=1&SortBy=DatePlayed&SortOrder=Descending&Recursive=true&Fields=People`,
+    { headers: JELLYFIN_HEADERS }
   );
   return res.json();
 }
 
 async function getImageBase64(itemId: string): Promise<string> {
-  const res = await fetch(
-    `${JELLYFIN_URL}/Items/${itemId}/Images/Primary?api_key=${JELLYFIN_API_KEY}`
-  );
+  const res = await fetch(`${JELLYFIN_URL}/Items/${itemId}/Images/Primary`, {
+    headers: JELLYFIN_HEADERS,
+  });
   const buffer = await res.arrayBuffer();
   return Buffer.from(buffer).toString('base64');
 }
