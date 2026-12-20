@@ -8,10 +8,11 @@ Generate SVG images showing your currently playing/watched media from Jellyfin.
 - `/api/tv` - Currently watching or last watched TV show
 - `/api/movie` - Currently watching or last watched movie
 - `/api/book` - Currently listening or last listened audiobook (`AudioBook` items), with book-level progress
+- `/api/game` - Currently playing or most-played Steam game (last 2 weeks), via the keyless Steam Community profile XML
 
 ## Setup
 
-1. Copy `.env.example` to `.env` and fill in your Jellyfin credentials
+1. Copy `.env.example` to `.env` and fill in your Jellyfin credentials (and `STEAM_ID64` for `/api/game`; set Steam profile + game details to Public)
 2. Install dependencies: `npm install`
 3. Run dev server: `npm run dev`
 4. Access endpoints at `http://localhost:3000/api/music`, etc.
@@ -35,4 +36,5 @@ Embed in your GitHub README:
 ![TV](https://your-app.vercel.app/api/tv)
 ![Movie](https://your-app.vercel.app/api/movie)
 ![Book](https://your-app.vercel.app/api/book)
+![Game](https://your-app.vercel.app/api/game)
 ```
