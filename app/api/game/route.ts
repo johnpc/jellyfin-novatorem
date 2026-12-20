@@ -16,6 +16,7 @@ interface SteamGame {
   name: string;
   appId: string | null;
   logoUrl: string | null;
+  iconUrl: string | null;
   hoursLast2Weeks: number;
   hoursOnRecord: number;
 }
@@ -60,6 +61,7 @@ function parseProfile(xml: string): SteamProfile {
       name: tag(block, 'gameName'),
       appId,
       logoUrl: tag(block, 'gameLogo') || null,
+      iconUrl: tag(block, 'gameIcon') || null,
       hoursLast2Weeks: parseFloat(tag(block, 'hoursPlayed')) || 0,
       hoursOnRecord: parseFloat(tag(block, 'hoursOnRecord')) || 0,
     });
@@ -78,35 +80,77 @@ async function fetchProfile(): Promise<SteamProfile> {
   return parseProfile(xml);
 }
 
-/** Portrait library art first, then the capsule from the XML. Returns the
- * base64 body and whether it is portrait (so the SVG can size it). */
-async function getArtwork(
-  game: SteamGame
-): Promise<{ b64: string; portrait: boolean }> {
-  const candidates: { url: string; portrait: boolean }[] = [];
-  if (game.appId) {
-    candidates.push({
-      url: `${STEAM_ASSETS}/${game.appId}/library_600x900.jpg`,
-      portrait: true,
-    });
-    candidates.push({
-      url: `${STEAM_ASSETS}/${game.appId}/header.jpg`,
-      portrait: false,
-    });
+interface Artwork {
+  b64: string;
+  mime: string;
+  shape: 'portrait' | 'landscape' | 'icon' | null;
+}
+
+const NO_ART: Artwork = { b64: '', mime: 'image/jpeg', shape: null };
+
+async function fetchImage(
+  url: string
+): Promise<{ b64: string; mime: string } | null> {
+  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+  if (!res.ok) return null;
+  const mime = res.headers.get('content-type') ?? 'image/jpeg';
+  if (!mime.startsWith('image/')) return null;
+  const buffer = await res.arrayBuffer();
+  return { b64: Buffer.from(buffer).toString('base64'), mime };
+}
+
+/** Resolve an app id from the public store search (keyless). Used when the
+ * live game is not in the most-played list, or when its own assets are
+ * missing (Steam "tool" apps such as mod toolkits have no store art). */
+async function searchStoreAppId(name: string): Promise<string | null> {
+  try {
+    const url = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(name)}&cc=us&l=en`;
+    const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const id = data?.items?.[0]?.id;
+    return id ? String(id) : null;
+  } catch {
+    return null;
   }
-  if (game.logoUrl) candidates.push({ url: game.logoUrl, portrait: false });
+}
+
+function storeArtCandidates(
+  appId: string
+): { url: string; shape: Artwork['shape'] }[] {
+  return [
+    { url: `${STEAM_ASSETS}/${appId}/library_600x900.jpg`, shape: 'portrait' },
+    { url: `${STEAM_ASSETS}/${appId}/header.jpg`, shape: 'landscape' },
+    { url: `${STEAM_ASSETS}/${appId}/capsule_231x87.jpg`, shape: 'landscape' },
+  ];
+}
+
+/** Portrait library art, then landscape capsules, then store-search art for
+ * a related listing, then the tiny community icon. Empty when nothing exists
+ * so the SVG can draw a placeholder instead of a broken image. */
+async function getArtwork(game: SteamGame): Promise<Artwork> {
+  const candidates: { url: string; shape: Artwork['shape'] }[] = [];
+  if (game.appId) candidates.push(...storeArtCandidates(game.appId));
+  if (game.logoUrl) candidates.push({ url: game.logoUrl, shape: 'landscape' });
 
   for (const c of candidates) {
-    const res = await fetch(c.url, { headers: { 'User-Agent': USER_AGENT } });
-    if (res.ok) {
-      const buffer = await res.arrayBuffer();
-      return {
-        b64: Buffer.from(buffer).toString('base64'),
-        portrait: c.portrait,
-      };
+    const img = await fetchImage(c.url);
+    if (img) return { ...img, shape: c.shape };
+  }
+
+  const searchedId = await searchStoreAppId(game.name);
+  if (searchedId && searchedId !== game.appId) {
+    for (const c of storeArtCandidates(searchedId)) {
+      const img = await fetchImage(c.url);
+      if (img) return { ...img, shape: c.shape };
     }
   }
-  return { b64: '', portrait: false };
+
+  if (game.iconUrl) {
+    const img = await fetchImage(game.iconUrl);
+    if (img) return { ...img, shape: 'icon' };
+  }
+  return NO_ART;
 }
 
 function formatHours(hours: number): string {
@@ -126,12 +170,18 @@ function generateSVG(
   title: string,
   line1: string,
   line2: string,
-  art: { b64: string; portrait: boolean },
+  art: Artwork,
   live: boolean
 ): string {
-  const coverStyle = art.portrait
-    ? 'width: 75px; height: 112px;'
-    : 'width: 120px; height: 56px;';
+  const coverStyle =
+    art.shape === 'portrait'
+      ? 'width: 75px; height: 112px;'
+      : art.shape === 'icon'
+        ? 'width: 64px; height: 64px; image-rendering: auto;'
+        : 'width: 120px; height: 56px;';
+  const artMarkup = art.b64
+    ? `<img src="data:${art.mime};base64,${art.b64}" class="cover" />`
+    : `<div class="placeholder">🎮</div>`;
   const dot = live ? '<span class="dot"></span>' : '';
   return `
     <svg width="480" height="133" xmlns="http://www.w3.org/2000/svg">
@@ -145,6 +195,7 @@ function generateSVG(
             .title { color: #666; overflow: hidden; margin-top: 3px; font-size: 24px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
             .line { color: #b3b3b3; font-size: 18px; margin-top: 6px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .cover { ${coverStyle} border-radius: 5px; object-fit: cover; }
+            .placeholder { width: 100px; height: 100px; border-radius: 5px; background: #f0f0f0; font-size: 48px; line-height: 100px; text-align: center; margin: 0 auto; }
             .dot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #1DB954; margin-right: 8px; vertical-align: middle; animation: pulse 1.6s ease-in-out infinite; }
             div { font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji; }
             @keyframes pulse { 0% { opacity: .35; } 50% { opacity: 1; } 100% { opacity: .35; } }
@@ -152,7 +203,7 @@ function generateSVG(
           <div class="main">
             <a class="art" href="#" target="_blank">
               <center>
-                <img src="data:image/jpeg;base64,${art.b64}" class="cover" />
+                ${artMarkup}
               </center>
             </a>
             <div class="content">
@@ -181,6 +232,7 @@ export async function GET() {
         name: profile.inGame,
         appId: null,
         logoUrl: null,
+        iconUrl: null,
         hoursLast2Weeks: 0,
         hoursOnRecord: 0,
       };
@@ -194,6 +246,7 @@ export async function GET() {
       return new Response('No game found', { status: 404 });
     }
 
+    if (!game.appId) game.appId = await searchStoreAppId(game.name);
     const art = await getArtwork(game);
     const line1 = live ? 'Playing now' : 'Recently played';
     const stats: string[] = [];
