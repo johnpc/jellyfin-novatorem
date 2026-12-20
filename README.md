@@ -7,6 +7,7 @@ Generate SVG images showing your currently playing/watched media from Jellyfin.
 - `/api/music` - Currently playing or last listened music
 - `/api/tv` - Currently watching or last watched TV show
 - `/api/movie` - Currently watching or last watched movie
+- `/api/book` - Currently listening or last listened audiobook (`AudioBook` items), with book-level progress
 
 ## Setup
 
@@ -33,4 +34,5 @@ Embed in your GitHub README:
 ![Music](https://your-app.vercel.app/api/music)
 ![TV](https://your-app.vercel.app/api/tv)
 ![Movie](https://your-app.vercel.app/api/movie)
+![Book](https://your-app.vercel.app/api/book)
 ```
