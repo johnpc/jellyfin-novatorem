@@ -1,0 +1,46 @@
+{
+  "steamId64": "76561198418389631",
+  "updatedAt": "2026-12-23T14:09:16.904Z",
+  "games": {
+    "435150": {
+      "name": "Divinity: Original Sin 2",
+      "hoursOnRecord": 370,
+      "hoursLast2Weeks": 202.9,
+      "firstSeen": "2026-12-23T14:09:16.904Z",
+      "firstSeenSource": "tracker",
+      "lastPlayed": "2026-12-20T19:29:53.000Z",
+      "lastPlayedSource": "steam-client",
+      "trackedSince": "2026-12-23T14:09:16.904Z"
+    },
+    "1086940": {
+      "name": "Baldur's Gate 3",
+      "hoursOnRecord": 398,
+      "hoursLast2Weeks": 2.3,
+      "firstSeen": "2024-06-12T03:25:53.000Z",
+      "firstSeenSource": "achievements",
+      "lastPlayed": "2026-12-13T04:12:31.000Z",
+      "lastPlayedSource": "steam-client",
+      "trackedSince": "2026-12-23T14:09:16.904Z"
+    },
+    "1304930": {
+      "name": "The Outlast Trials",
+      "hoursOnRecord": 3.8,
+      "hoursLast2Weeks": 3.8,
+      "firstSeen": "2026-12-23T14:09:16.904Z",
+      "firstSeenSource": "new-game",
+      "lastPlayed": "2026-12-23T05:25:52.000Z",
+      "lastPlayedSource": "steam-client",
+      "trackedSince": "2026-12-23T14:09:16.904Z"
+    },
+    "2934770": {
+      "name": "Baldur's Gate 3 Toolkit",
+      "hoursOnRecord": 361,
+      "hoursLast2Weeks": 205.6,
+      "firstSeen": "2026-12-23T14:09:16.904Z",
+      "firstSeenSource": "tracker",
+      "lastPlayed": "2026-12-20T22:10:49.000Z",
+      "lastPlayedSource": "steam-client",
+      "trackedSince": "2026-12-23T14:09:16.904Z"
+    }
+  }
+}

@@ -69,6 +69,61 @@ function parseProfile(xml: string): SteamProfile {
   return { inGame, mostPlayed };
 }
 
+// Play history the XML lacks (last played / first seen), written every 30 min
+// by scripts/steam-track.mjs via GitHub Actions. Read from the repo so the app
+// needs no datastore; a fetch failure just falls back to most-played.
+const ACTIVITY_URL =
+  process.env.STEAM_ACTIVITY_URL ||
+  'https://raw.githubusercontent.com/johnpc/jellyfin-novatorem/main/data/steam-activity.json';
+
+interface ActivityEntry {
+  name: string;
+  hoursOnRecord?: number;
+  hoursLast2Weeks?: number;
+  firstSeen?: string | null;
+  firstSeenSource?: 'achievements' | 'new-game' | 'tracker' | null;
+  lastPlayed?: string | null;
+}
+
+async function fetchActivity(): Promise<Record<string, ActivityEntry>> {
+  try {
+    const res = await fetch(ACTIVITY_URL, {
+      headers: { 'User-Agent': USER_AGENT },
+      cache: 'no-store',
+    });
+    if (!res.ok) return {};
+    const data = await res.json();
+    return data?.games ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function relativeDay(iso: string, now = new Date()): string {
+  const then = new Date(iso);
+  const ms = now.getTime() - then.getTime();
+  const hours = ms / 36e5;
+  if (hours < 1) return 'just now';
+  if (hours < 24) return `${Math.floor(hours)}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
+  return then.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/** "since Jun 2024" when we actually know when the game started: achievement
+ * history, or a game that was brand new when first tracked. */
+function sinceLabel(entry: ActivityEntry | undefined): string | null {
+  if (!entry?.firstSeen) return null;
+  if (
+    entry.firstSeenSource !== 'achievements' &&
+    entry.firstSeenSource !== 'new-game'
+  )
+    return null;
+  const d = new Date(entry.firstSeen);
+  return `since ${d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`;
+}
+
 async function fetchProfile(): Promise<SteamProfile> {
   const res = await fetch(STEAM_PROFILE_XML, {
     headers: { 'User-Agent': USER_AGENT },
@@ -220,9 +275,13 @@ function generateSVG(
 
 export async function GET() {
   try {
-    const profile = await fetchProfile();
+    const [profile, activity] = await Promise.all([
+      fetchProfile(),
+      fetchActivity(),
+    ]);
 
-    // Live game wins; otherwise the most-played game of the last two weeks.
+    // Live game wins; otherwise the most recently played game per the tracker;
+    // otherwise the most-played game of the last two weeks.
     let game: SteamGame | undefined;
     const live = Boolean(profile.inGame);
     if (profile.inGame) {
@@ -237,9 +296,24 @@ export async function GET() {
         hoursOnRecord: 0,
       };
     } else {
-      game = [...profile.mostPlayed].sort(
-        (a, b) => b.hoursLast2Weeks - a.hoursLast2Weeks
-      )[0];
+      const recent = Object.entries(activity)
+        .filter(([, e]) => e.lastPlayed)
+        .sort(([, a], [, b]) => (b.lastPlayed! > a.lastPlayed! ? 1 : -1))[0];
+      if (recent) {
+        const [appId, entry] = recent;
+        game = profile.mostPlayed.find((g) => g.appId === appId) ?? {
+          name: entry.name,
+          appId,
+          logoUrl: null,
+          iconUrl: null,
+          hoursLast2Weeks: entry.hoursLast2Weeks ?? 0,
+          hoursOnRecord: entry.hoursOnRecord ?? 0,
+        };
+      } else {
+        game = [...profile.mostPlayed].sort(
+          (a, b) => b.hoursLast2Weeks - a.hoursLast2Weeks
+        )[0];
+      }
     }
 
     if (!game) {
@@ -248,7 +322,14 @@ export async function GET() {
 
     if (!game.appId) game.appId = await searchStoreAppId(game.name);
     const art = await getArtwork(game);
-    const line1 = live ? 'Playing now' : 'Recently played';
+    const entry = game.appId ? activity[game.appId] : undefined;
+    const since = sinceLabel(entry);
+    const when = live
+      ? 'Playing now'
+      : entry?.lastPlayed
+        ? `Last played ${relativeDay(entry.lastPlayed)}`
+        : 'Recently played';
+    const line1 = since ? `${when} · ${since}` : when;
     const stats: string[] = [];
     if (game.hoursLast2Weeks > 0)
       stats.push(`${formatHours(game.hoursLast2Weeks)} past 2 weeks`);

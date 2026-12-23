@@ -8,7 +8,7 @@ Generate SVG images showing your currently playing/watched media from Jellyfin.
 - `/api/tv` - Currently watching or last watched TV show
 - `/api/movie` - Currently watching or last watched movie
 - `/api/book` - Currently listening or last listened audiobook (`AudioBook` items), with book-level progress
-- `/api/game` - Currently playing or most-played Steam game (last 2 weeks), via the keyless Steam Community profile XML
+- `/api/game` - Currently playing, else most recently played Steam game, via the keyless Steam Community profile XML plus `data/steam-activity.json` (last played / first seen per game, refreshed every 30 min by the `Track Steam activity` GitHub Action; data commits carry `[skip-cd]` so Amplify does not rebuild)
 
 ## Setup
 

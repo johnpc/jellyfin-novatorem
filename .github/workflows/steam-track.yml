@@ -1,0 +1,39 @@
+name: Track Steam activity
+
+# Records per-game last-played / first-seen into data/steam-activity.json for
+# /api/game. The commit message carries [skip-cd] so Amplify does not rebuild
+# the app for data-only commits; the route reads the raw file from GitHub.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: steam-track
+  cancel-in-progress: false
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Update activity file
+        env:
+          STEAM_ID64: ${{ vars.STEAM_ID64 || '76561198418389631' }}
+        run: node scripts/steam-track.mjs
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data/steam-activity.json; then
+            echo "no change"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/steam-activity.json
+          git commit -m "steam: activity snapshot $(date -u +%Y-%m-%dT%H:%MZ) [skip-cd] [skip ci]"
+          git push
