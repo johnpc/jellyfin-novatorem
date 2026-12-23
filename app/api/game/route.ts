@@ -74,7 +74,7 @@ function parseProfile(xml: string): SteamProfile {
 // needs no datastore; a fetch failure just falls back to most-played.
 const ACTIVITY_URL =
   process.env.STEAM_ACTIVITY_URL ||
-  'https://raw.githubusercontent.com/johnpc/jellyfin-novatorem/main/data/steam-activity.json';
+  'https://raw.githubusercontent.com/johnpc/jellyfin-novatorem/steam-data/steam-activity.json';
 
 interface ActivityEntry {
   name: string;

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Tracks Steam play activity that the keyless profile XML does not expose:
 // when each game was last played and when it was first seen. Run on a
-// schedule (see .github/workflows/steam-track.yml); it rewrites
-// data/steam-activity.json only when something changed.
+// schedule (see .github/workflows/steam-track.yml) against a checkout of the
+// `steam-data` branch; it rewrites steam-activity.json only when something changed.
 //
 // Detection: a game's lifetime or 2-week hours ticking up between runs, or the
 // profile reporting it as the current game, marks it "played now". New games
@@ -11,7 +11,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 const STEAM_ID64 = process.env.STEAM_ID64 || '76561198418389631';
-const OUT = process.env.STEAM_ACTIVITY_FILE || 'data/steam-activity.json';
+const OUT = process.env.STEAM_ACTIVITY_FILE || 'steam-activity.json';
 const USER_AGENT =
   'jellyfin-novatorem steam-track (+https://github.com/johnpc/jellyfin-novatorem)';
 
