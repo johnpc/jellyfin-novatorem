@@ -1,11 +1,11 @@
 {
   "steamId64": "76561198418389631",
-  "updatedAt": "2026-12-24T19:33:58.874Z",
+  "updatedAt": "2026-12-24T20:06:19.148Z",
   "games": {
     "435150": {
       "name": "Divinity: Original Sin 2",
       "hoursOnRecord": 370,
-      "hoursLast2Weeks": 173.5,
+      "hoursLast2Weeks": 173,
       "firstSeen": "2026-12-23T14:09:16.904Z",
       "firstSeenSource": "tracker",
       "lastPlayed": "2026-12-24T16:33:40.590Z",
@@ -34,18 +34,18 @@
     },
     "1478500": {
       "name": "Big Walk",
-      "hoursOnRecord": 0.5,
-      "hoursLast2Weeks": 0.5,
+      "hoursOnRecord": 1,
+      "hoursLast2Weeks": 1,
       "firstSeen": "2026-12-24T19:33:58.874Z",
       "firstSeenSource": "new-game",
-      "lastPlayed": "2026-12-24T19:33:58.874Z",
+      "lastPlayed": "2026-12-24T20:06:19.148Z",
       "lastPlayedSource": "live",
       "trackedSince": "2026-12-24T19:33:58.874Z"
     },
     "2934770": {
       "name": "Baldur's Gate 3 Toolkit",
       "hoursOnRecord": 361,
-      "hoursLast2Weeks": 176.2,
+      "hoursLast2Weeks": 175.6,
       "firstSeen": "2026-12-23T14:09:16.904Z",
       "firstSeenSource": "tracker",
       "lastPlayed": "2026-12-24T16:33:40.590Z",
