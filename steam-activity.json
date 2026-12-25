@@ -1,11 +1,11 @@
 {
   "steamId64": "76561198418389631",
-  "updatedAt": "2026-12-25T01:35:32.545Z",
+  "updatedAt": "2026-12-25T02:08:31.823Z",
   "games": {
     "435150": {
       "name": "Divinity: Original Sin 2",
       "hoursOnRecord": 370,
-      "hoursLast2Weeks": 167.5,
+      "hoursLast2Weeks": 166.9,
       "firstSeen": "2026-12-23T14:09:16.904Z",
       "firstSeenSource": "tracker",
       "lastPlayed": "2026-12-24T16:33:40.590Z",
@@ -45,7 +45,7 @@
     "2934770": {
       "name": "Baldur's Gate 3 Toolkit",
       "hoursOnRecord": 361,
-      "hoursLast2Weeks": 170.1,
+      "hoursLast2Weeks": 169.6,
       "firstSeen": "2026-12-23T14:09:16.904Z",
       "firstSeenSource": "tracker",
       "lastPlayed": "2026-12-24T23:33:54.943Z",
