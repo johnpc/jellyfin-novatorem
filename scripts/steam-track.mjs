@@ -4,9 +4,13 @@
 // schedule (see .github/workflows/steam-track.yml) against a checkout of the
 // `steam-data` branch; it rewrites steam-activity.json only when something changed.
 //
-// Detection: a game's lifetime or 2-week hours ticking up between runs, or the
-// profile reporting it as the current game, marks it "played now". New games
-// are seeded from public achievement unlock timestamps when the game has any.
+// Detection: the profile reporting a game as the current game, or its lifetime
+// or 2-week hours rising above the highest value seen since it was last played,
+// marks it "played now". Steam's community servers return slightly stale,
+// jittery hour counts (a 2-week figure that should only slide down can bounce
+// up 0.1–0.6 h between polls), so a simple "higher than last poll" check
+// produced phantom plays; only a new high-water mark counts. New games are
+// seeded from public achievement unlock timestamps when the game has any.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
@@ -14,6 +18,9 @@ const STEAM_ID64 = process.env.STEAM_ID64 || '76561198418389631';
 const OUT = process.env.STEAM_ACTIVITY_FILE || 'steam-activity.json';
 const USER_AGENT =
   'jellyfin-novatorem steam-track (+https://github.com/johnpc/jellyfin-novatorem)';
+// Largest spurious upward wobble observed in Steam's hour counts between polls
+// was 0.6 h; a real session shorter than this is still caught by `live`.
+const JITTER_HOURS = 0.75;
 
 const unwrap = (t) =>
   (t ?? '')
@@ -107,20 +114,32 @@ for (const g of profile.games) {
           : 'tracker',
       lastPlayed: live ? now : span.last,
       lastPlayedSource: live ? 'live' : span.last ? 'achievements' : null,
+      peakHoursOnRecord: g.hoursOnRecord,
+      peakHoursLast2Weeks: g.hoursLast2Weeks,
       trackedSince: now,
     };
     continue;
   }
 
+  // High-water marks since the last detected play. Older snapshots predate
+  // these fields; fall back to the last observed values.
+  const peakOnRecord = prev.peakHoursOnRecord ?? prev.hoursOnRecord ?? 0;
+  const peak2Weeks = prev.peakHoursLast2Weeks ?? prev.hoursLast2Weeks ?? 0;
   const played =
     live ||
-    g.hoursOnRecord > (prev.hoursOnRecord ?? 0) + 0.01 ||
-    g.hoursLast2Weeks > (prev.hoursLast2Weeks ?? 0) + 0.01;
+    g.hoursOnRecord > peakOnRecord + JITTER_HOURS ||
+    g.hoursLast2Weeks > peak2Weeks + JITTER_HOURS;
   games[g.appId] = {
     ...prev,
     name: g.name,
     hoursOnRecord: g.hoursOnRecord,
     hoursLast2Weeks: g.hoursLast2Weeks,
+    peakHoursOnRecord: played
+      ? g.hoursOnRecord
+      : Math.max(peakOnRecord, g.hoursOnRecord),
+    peakHoursLast2Weeks: played
+      ? g.hoursLast2Weeks
+      : Math.max(peak2Weeks, g.hoursLast2Weeks),
     ...(played
       ? { lastPlayed: now, lastPlayedSource: live ? 'live' : 'hours' }
       : {}),
